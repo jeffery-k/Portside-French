@@ -1,7 +1,11 @@
 package com.example.portside;
 
+import android.content.Context;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -51,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int START_POOL_SIZE = 8;
     private static final double REORDER_POWER_SCALE = 0.7;
     private static final double CONFIDENCE_DAILY_DECAY = 1;
-    private static final double CONFIDENCE_GROWTH_THRESHOLD = .5;
+    private static final double DEFAULT_CONFIDENCE_LIMIT = .5;
     private static final int DEPTH_TO_BREADTH_RATIO = 9;
     private static final double CONFIDENCE_RANDOMNESS = 1;
     private static final double MIN_TO_BIN_THRESHOLD = 0.05;
@@ -61,6 +65,10 @@ public class MainActivity extends AppCompatActivity {
     private static final int FOREIGN_COLOR = Color.rgb(10, 40, 120);
     private static final int CORRECT_COLOR = Color.rgb(10, 120, 40);
     private static final int INCORRECT_COLOR = Color.rgb(120, 10, 40);
+
+    // curtesy of Gemini
+    private static final long[] VIBRATE_TIMINGS = new long[]{60, 40, 120, 60, 40, 700};
+    private static final int[] VIBRATE_AMPLITUDES = new int[]{30, 75, 0, 25, 60, 0};
 
     private DictionaryDao dao;
 
@@ -75,6 +83,7 @@ public class MainActivity extends AppCompatActivity {
     private RadioGroup genderGroup;
     private RadioButton neuterButton;
     private EditText submissionText;
+    private EditText confidenceLimit;
     private Chip editChip;
 
     private Map<String, Foreign> foreignMap;
@@ -88,6 +97,7 @@ public class MainActivity extends AppCompatActivity {
     private List<Meaning> matches;
     private boolean needsFlush;
     private WordPool debt;
+    private VibrationEffect vibe;
 
     private int wordIndex = 0;
     private int streak = 0;
@@ -112,6 +122,11 @@ public class MainActivity extends AppCompatActivity {
         this.matches = new ArrayList<>();
         this.needsFlush = true;
         this.debt = new WordPool();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            this.vibe = VibrationEffect.createWaveform(VIBRATE_TIMINGS, VIBRATE_AMPLITUDES, -1);
+        } else {
+            this.vibe = null;
+        }
 
         List<Foreign> allForeigns = dao.getAllForeigns();
         List<Native> allNatives = dao.getAllNatives();
@@ -180,6 +195,7 @@ public class MainActivity extends AppCompatActivity {
         this.genderGroup = findViewById(R.id.gender);
         this.neuterButton = findViewById(R.id.neuter);
         this.submissionText = findViewById(R.id.submission);
+        this.confidenceLimit = findViewById(R.id.limit);
         this.editChip = findViewById(R.id.edit);
 
         this.submissionText.setOnEditorActionListener(
@@ -249,7 +265,7 @@ public class MainActivity extends AppCompatActivity {
             this.needsFlush = false;
         }
 
-        while (getConfidence() >= CONFIDENCE_GROWTH_THRESHOLD) {
+        while (getConfidence() >= getConfidenceLimit()) {
             if (!this.growPool()) {
                 break;
             }
@@ -268,6 +284,7 @@ public class MainActivity extends AppCompatActivity {
 
         this.editChip.setChecked(false);
         this.editChip.setVisibility(View.INVISIBLE);
+        this.confidenceLimit.setVisibility(View.VISIBLE);
         this.correctView.setVisibility(View.INVISIBLE);
         this.translationsView.setVisibility(View.INVISIBLE);
         this.translationsLayout.removeAllViews();
@@ -289,6 +306,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showBack() {
+        this.confidenceLimit.setVisibility(View.INVISIBLE);
         this.editChip.setVisibility(View.VISIBLE);
         this.correctView.setVisibility(View.VISIBLE);
         this.translationsView.setVisibility(View.VISIBLE);
@@ -307,6 +325,16 @@ public class MainActivity extends AppCompatActivity {
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), submissionText);
         controller.hide(WindowInsetsCompat.Type.ime());
+    }
+
+    private double getConfidenceLimit() {
+        String inputText = confidenceLimit.getText().toString().trim();
+
+        double value = DEFAULT_CONFIDENCE_LIMIT;
+        if (!inputText.isEmpty()) {
+            value = Math.max(Double.parseDouble(inputText) / 100, value);
+        }
+        return value;
     }
 
     private void updateTranslationsLayout() {
@@ -453,6 +481,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void reorder() {
+        this.reorder(true);
+    }
+
+    private void reorder(boolean vibrate) {
         this.pool.forEach(wordWrapper -> {
             wordWrapper.decay(CONFIDENCE_DAILY_DECAY / this.pool.size());
         });
@@ -462,6 +494,15 @@ public class MainActivity extends AppCompatActivity {
         this.wordIndex = 0;
         this.wordsSinceReorder = 0;
         this.reorderCount = (reorderCount + 1) % (Long.MAX_VALUE - 1);
+
+        if (vibrate) {
+            Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator != null && vibrator.hasVibrator()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && this.vibe != null) {
+                    vibrator.vibrate(this.vibe);
+                }
+            }
+        }
     }
 
     private boolean growPool() {
@@ -486,7 +527,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        this.reorder();
+        this.reorder(false);
         return true;
     }
 
