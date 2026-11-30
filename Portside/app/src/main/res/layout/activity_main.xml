@@ -170,12 +170,10 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.04" />
 
-    <EditText
-        android:id="@+id/limit"
-        android:hint="Limit"
-        android:inputType="number"
-        android:textSize="14sp"
-        android:gravity="center"
+    <com.google.android.material.chip.Chip
+        android:id="@+id/lock"
+        android:text="Lock"
+        android:checkable="true"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -183,7 +181,7 @@
         app:layout_constraintHorizontal_bias="0.15"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.04"  />
+        app:layout_constraintVertical_bias="0.04" />
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

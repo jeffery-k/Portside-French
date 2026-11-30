@@ -83,7 +83,7 @@ public class MainActivity extends AppCompatActivity {
     private RadioGroup genderGroup;
     private RadioButton neuterButton;
     private EditText submissionText;
-    private EditText confidenceLimit;
+    private Chip lockChip;
     private Chip editChip;
 
     private Map<String, Foreign> foreignMap;
@@ -195,9 +195,10 @@ public class MainActivity extends AppCompatActivity {
         this.genderGroup = findViewById(R.id.gender);
         this.neuterButton = findViewById(R.id.neuter);
         this.submissionText = findViewById(R.id.submission);
-        this.confidenceLimit = findViewById(R.id.limit);
+        this.lockChip = findViewById(R.id.lock);
         this.editChip = findViewById(R.id.edit);
 
+        this.lockChip.setChecked(true);
         this.submissionText.setOnEditorActionListener(
                 (v, actionId, event) -> {
                     if (
@@ -265,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
             this.needsFlush = false;
         }
 
-        while (getConfidence() >= getConfidenceLimit()) {
+        while (!lockChip.isChecked() && getConfidence() >= DEFAULT_CONFIDENCE_LIMIT) {
             if (!this.growPool()) {
                 break;
             }
@@ -284,7 +285,7 @@ public class MainActivity extends AppCompatActivity {
 
         this.editChip.setChecked(false);
         this.editChip.setVisibility(View.INVISIBLE);
-        this.confidenceLimit.setVisibility(View.VISIBLE);
+        this.lockChip.setVisibility(View.VISIBLE);
         this.correctView.setVisibility(View.INVISIBLE);
         this.translationsView.setVisibility(View.INVISIBLE);
         this.translationsLayout.removeAllViews();
@@ -306,7 +307,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showBack() {
-        this.confidenceLimit.setVisibility(View.INVISIBLE);
+        this.lockChip.setVisibility(View.INVISIBLE);
         this.editChip.setVisibility(View.VISIBLE);
         this.correctView.setVisibility(View.VISIBLE);
         this.translationsView.setVisibility(View.VISIBLE);
@@ -325,16 +326,6 @@ public class MainActivity extends AppCompatActivity {
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), submissionText);
         controller.hide(WindowInsetsCompat.Type.ime());
-    }
-
-    private double getConfidenceLimit() {
-        String inputText = confidenceLimit.getText().toString().trim();
-
-        double value = DEFAULT_CONFIDENCE_LIMIT;
-        if (!inputText.isEmpty()) {
-            value = Math.max(Double.parseDouble(inputText) / 100, value);
-        }
-        return value;
     }
 
     private void updateTranslationsLayout() {
