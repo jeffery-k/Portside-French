@@ -1,7 +1,7 @@
 package com.example.portside.util;
 
 public class AttemptsHelper {
-    private static final double RECENCY_WEIGHT_RATIO = 1.4;
+    private static final double RECENCY_WEIGHT_RATIO = 1.25;
 
     public static String createUpdatedAttempts(String attempts, boolean correct) {
         String nextAttempt = correct ? "1" : "0";

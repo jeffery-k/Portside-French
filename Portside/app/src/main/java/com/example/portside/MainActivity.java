@@ -66,9 +66,14 @@ public class MainActivity extends AppCompatActivity {
     private static final int CORRECT_COLOR = Color.rgb(10, 120, 40);
     private static final int INCORRECT_COLOR = Color.rgb(120, 10, 40);
 
-    // curtesy of Gemini
-    private static final long[] VIBRATE_TIMINGS = new long[]{60, 40, 120, 60, 40, 700};
-    private static final int[] VIBRATE_AMPLITUDES = new int[]{30, 75, 0, 25, 60, 0};
+    private static final long[] VIBRATE_TIMINGS = new long[]{
+            20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+            20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    };
+    private static final int[] VIBRATE_AMPLITUDES = new int[]{
+            20, 30, 40, 80, 70, 20, 15, 0, 0, 0, 0, 0,
+            15, 30, 40, 50, 50, 40, 30, 25, 20, 15, 0, 0,
+    };
 
     private DictionaryDao dao;
 
@@ -509,6 +514,7 @@ public class MainActivity extends AppCompatActivity {
             List<Meaning> meanings = getWordMeanings(newWord);
             if (!pool.contains(newWord) && !meanings.isEmpty()) {
                 newWord.updateModified();
+                newWord.attempt(true);  // bump up the confidence so it stays in pool
                 for (Meaning meaning : meanings) {
                     toastMeaning(meaning);
                 }
