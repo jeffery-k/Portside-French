@@ -6,6 +6,8 @@ import androidx.room.Entity;
 
 @Entity(primaryKeys = {"foreign", "native"})
 public class Meaning {
+    private static final String VOWELS = "AEIOUYÀÂÄÆÉÈÊËÎÏÔŒÙÛÜŸaeiouyàâäæéèêëîïôœùûüÿHh";
+
     @ColumnInfo(name = "foreign")
     @NonNull
     public String foreignWord;
@@ -26,8 +28,15 @@ public class Meaning {
         this.nativeWord = nativeWord;
         this.part = part;
         this.gender = gender;
-        this.frequency= frequency;
+        this.frequency = frequency;
         this.enabled = enabled;
+    }
+
+    public boolean isGender(Gender gender) {
+        return (
+                gender == getGender() ||
+                        (gender == Gender.NEUTER && VOWELS.indexOf(foreignWord.charAt(0)) != -1)
+        );
     }
 
     public Gender getGender() {

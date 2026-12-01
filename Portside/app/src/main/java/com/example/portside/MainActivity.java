@@ -430,7 +430,7 @@ public class MainActivity extends AppCompatActivity {
         Meaning match = null;
         for (Meaning meaning : meanings) {
             String translation = isForeign ? meaning.nativeWord : meaning.foreignWord;
-            if (compareWords(translation, submission) && meaning.getGender() == gender) {
+            if (compareWords(translation, submission) && meaning.isGender(gender)) {
                 match = meaning;
                 break;
             }
