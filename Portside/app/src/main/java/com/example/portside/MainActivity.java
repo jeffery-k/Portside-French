@@ -19,6 +19,11 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -65,6 +70,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int FOREIGN_COLOR = Color.rgb(10, 40, 120);
     private static final int CORRECT_COLOR = Color.rgb(10, 120, 40);
     private static final int INCORRECT_COLOR = Color.rgb(120, 10, 40);
+    private static final float SHAKE_THRESHOLD = 14f;
+    private static final int SHUFFLE_COOLDOWN = 3000;  // 3 seconds in milliseconds
 
     private static final long[] VIBRATE_TIMINGS = new long[]{
             20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
@@ -91,6 +98,14 @@ public class MainActivity extends AppCompatActivity {
     private Chip lockChip;
     private Chip editChip;
 
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private SensorEventListener sensorListener;
+    private float acceleration;
+    private float currentAcceleration;
+    private float lastAcceleration;
+    private long lastShakeTime;
+
     private Map<String, Foreign> foreignMap;
     private Map<String, Native> nativeMap;
     private Map<String, List<Meaning>> foreignMeanings;
@@ -112,6 +127,42 @@ public class MainActivity extends AppCompatActivity {
     private String wrongAnswer = null;
 
     private void init() {
+        this.sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) {
+            this.accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        }
+
+        this.acceleration = 0;
+        this.currentAcceleration = SensorManager.GRAVITY_EARTH;
+        this.lastAcceleration = SensorManager.GRAVITY_EARTH;
+        this.lastShakeTime = System.currentTimeMillis();
+
+        this.sensorListener = new SensorEventListener() {
+            @Override
+            public void onSensorChanged(SensorEvent event) {
+                float x = event.values[0];
+                float y = event.values[1];
+                float z = event.values[2];
+
+                MainActivity.this.lastAcceleration = currentAcceleration;
+                MainActivity.this.currentAcceleration = (float) Math.sqrt((x * x + y * y + z * z));
+                float delta = currentAcceleration - lastAcceleration;
+
+                MainActivity.this.acceleration = acceleration * 0.9f + delta;
+                if (acceleration > SHAKE_THRESHOLD) {
+                    long currentTime = System.currentTimeMillis();
+                    if (currentTime - lastShakeTime > SHUFFLE_COOLDOWN) {
+                        MainActivity.this.lastShakeTime = currentTime;
+                        MainActivity.this.reorder();
+                        MainActivity.this.setup();
+                    }
+                }
+            }
+
+            @Override
+            public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+        };
+
         DictionaryDatabase db = Room.databaseBuilder(
                 getApplicationContext(), DictionaryDatabase.class, "dictionary.db"
         ).createFromAsset("dictionary.db").allowMainThreadQueries().build();
@@ -683,6 +734,22 @@ public class MainActivity extends AppCompatActivity {
             return this.foreignFrequencies.get(word.getWord());
         } else {
             return this.nativeFrequencies.get(word.getWord());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sensorManager != null && accelerometer != null) {
+            sensorManager.registerListener(sensorListener, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (sensorManager != null) {
+            sensorManager.unregisterListener(sensorListener);
         }
     }
 
