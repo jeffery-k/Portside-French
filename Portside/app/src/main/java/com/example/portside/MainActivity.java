@@ -70,7 +70,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int FOREIGN_COLOR = Color.rgb(10, 40, 120);
     private static final int CORRECT_COLOR = Color.rgb(10, 120, 40);
     private static final int INCORRECT_COLOR = Color.rgb(120, 10, 40);
-    private static final float SHAKE_THRESHOLD = 18f;
+    private static final float SHAKE_THRESHOLD = 48f;
+    private static final float SHAKE_DECAY = 0.5f;
     private static final int SHUFFLE_COOLDOWN = 3000;  // 3 seconds in milliseconds
 
     private static final long[] VIBRATE_TIMINGS = new long[]{
@@ -148,7 +149,7 @@ public class MainActivity extends AppCompatActivity {
                 MainActivity.this.currentAcceleration = (float) Math.sqrt((x * x + y * y + z * z));
                 float delta = Math.abs(currentAcceleration - lastAcceleration);
 
-                MainActivity.this.acceleration = acceleration * 0.8f + delta;
+                MainActivity.this.acceleration = acceleration * SHAKE_DECAY + delta;
                 if (acceleration > SHAKE_THRESHOLD) {
                     long currentTime = System.currentTimeMillis();
                     if (currentTime - lastShakeTime > SHUFFLE_COOLDOWN) {
