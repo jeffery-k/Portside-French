@@ -70,7 +70,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int FOREIGN_COLOR = Color.rgb(10, 40, 120);
     private static final int CORRECT_COLOR = Color.rgb(10, 120, 40);
     private static final int INCORRECT_COLOR = Color.rgb(120, 10, 40);
-    private static final float SHAKE_THRESHOLD = 14f;
+    private static final float SHAKE_THRESHOLD = 18f;
     private static final int SHUFFLE_COOLDOWN = 3000;  // 3 seconds in milliseconds
 
     private static final long[] VIBRATE_TIMINGS = new long[]{
@@ -78,8 +78,8 @@ public class MainActivity extends AppCompatActivity {
             20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
     };
     private static final int[] VIBRATE_AMPLITUDES = new int[]{
-            20, 30, 40, 80, 70, 20, 15, 0, 0, 0, 0, 0,
-            15, 30, 40, 50, 50, 40, 30, 25, 20, 15, 0, 0,
+            40, 60, 80, 160, 140, 40, 30, 0, 0, 0, 0, 0,
+            30, 60, 80, 100, 100, 80, 60, 50, 40, 30, 0, 0,
     };
 
     private DictionaryDao dao;
@@ -132,7 +132,7 @@ public class MainActivity extends AppCompatActivity {
             this.accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         }
 
-        this.acceleration = 0;
+        this.acceleration = SensorManager.GRAVITY_EARTH;
         this.currentAcceleration = SensorManager.GRAVITY_EARTH;
         this.lastAcceleration = SensorManager.GRAVITY_EARTH;
         this.lastShakeTime = System.currentTimeMillis();
@@ -146,9 +146,9 @@ public class MainActivity extends AppCompatActivity {
 
                 MainActivity.this.lastAcceleration = currentAcceleration;
                 MainActivity.this.currentAcceleration = (float) Math.sqrt((x * x + y * y + z * z));
-                float delta = currentAcceleration - lastAcceleration;
+                float delta = Math.abs(currentAcceleration - lastAcceleration);
 
-                MainActivity.this.acceleration = acceleration * 0.9f + delta;
+                MainActivity.this.acceleration = acceleration * 0.8f + delta;
                 if (acceleration > SHAKE_THRESHOLD) {
                     long currentTime = System.currentTimeMillis();
                     if (currentTime - lastShakeTime > SHUFFLE_COOLDOWN) {
