@@ -71,7 +71,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int CORRECT_COLOR = Color.rgb(10, 120, 40);
     private static final int INCORRECT_COLOR = Color.rgb(120, 10, 40);
     private static final float SHAKE_THRESHOLD = 48f;
-    private static final float SHAKE_DECAY = 0.5f;
+    private static final float SHAKE_DECAY = 0.9f;
     private static final int SHUFFLE_COOLDOWN = 3000;  // 3 seconds in milliseconds
 
     private static final long[] VIBRATE_TIMINGS = new long[]{
